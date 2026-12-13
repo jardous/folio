@@ -2755,7 +2755,13 @@ static bool runnableAppImage(const QFileInfo &info) {
         info.isSymLink() || !info.isFile() || !info.isExecutable())
         return false;
     const QString path = info.canonicalFilePath();
-    if (path.isEmpty() || path.startsWith(Mounter::root() + "/") || FileOps::inTrash(path))
+    if (path.isEmpty() || path.startsWith(Mounter::root() + "/") ||
+        FileOps::inTrash(info.absoluteFilePath()) || FileOps::inTrash(path))
+        return false;
+
+    // A symlinked data home makes the physical Trash reachable under another name.
+    const QString trash = QFileInfo(FileOps::homeTrash() + "/files").canonicalFilePath();
+    if (!trash.isEmpty() && path.startsWith(trash + "/"))
         return false;
 
     // Both AppImage formats identify themselves in the ELF padding.
@@ -2780,6 +2786,7 @@ QString FileOps::openInDefaultApp(const QString &path) {
         process.setWorkingDirectory(info.absolutePath());
         if (!process.startDetached())
             return tr("%1: %2").arg(info.fileName(), process.errorString());
+        FolderModel::recordRecentAsync(path);
         return {};
     }
     const QString missing = tr("No app is set up to open %1.").arg(QFileInfo(path).fileName());
