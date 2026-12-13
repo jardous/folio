@@ -5448,6 +5448,30 @@ private slots:
         QCOMPARE(backend.takeSelection(), QString("fresh.txt"));
     }
 
+    /** @brief Exercise detached launch using a harmless ELF with AppImage magic. */
+    void opensExecutableAppImageWithoutHandler()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const QString path = dir.filePath("sample app.AppImage");
+        QVERIFY(QFile::copy("/usr/bin/true", path));
+        QVERIFY(QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
+        if (!FileOps::defaultAppFor(path).isEmpty())
+            QSKIP("A registered handler takes precedence");
+        QVERIFY(!FileOps::openInDefaultApp(path).isEmpty());
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadWrite));
+        QVERIFY(file.seek(8));
+        QCOMPARE(file.write("AI\2", 3), 3);
+        file.close();
+        if (!FileOps::defaultAppFor(path).isEmpty())
+            QSKIP("A registered AppImage handler takes precedence");
+        QVERIFY(QFile::setPermissions(path, QFile::ReadOwner));
+        QVERIFY(!FileOps::openInDefaultApp(path).isEmpty());
+        QVERIFY(QFile::setPermissions(path, QFile::ReadOwner | QFile::ExeOwner));
+        QCOMPARE(FileOps::openInDefaultApp(path), QString());
+    }
+
     void openingBrokenSymlinksAndLoopsReportsTheLinkError()
     {
         QTemporaryDir dir;
