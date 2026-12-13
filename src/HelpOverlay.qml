@@ -260,7 +260,7 @@ Rectangle {
     component Key: Item {
         id: key
         required property string modelData
-        readonly property bool word: modelData.startsWith("~")
+        readonly property bool word: modelData.length > 1 && modelData.startsWith("~")
         implicitWidth: word ? said.implicitWidth : Math.max(Math.round(24 * theme.textScale), cap.implicitWidth + Math.round(14 * theme.textScale))
         implicitHeight: Math.round(22 * theme.textScale)
         Rectangle {
