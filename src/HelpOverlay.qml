@@ -45,7 +45,7 @@ Rectangle {
             [qsTr("Open"), [["⏎"]]],
             [qsTr("Go to the parent folder"), [["Backspace"]]],
             [qsTr("Back / forward"), [["Alt", "←"], ["Alt", "→"]]],
-            [qsTr("Go home"), [["Alt", "Home"]]],
+            [qsTr("Go home"), [["Alt", "Home"], ["~"]]],
             [qsTr("Type a path or a server's address"), [["Ctrl", "L"], ["Alt", "D"]]],
             [qsTr("Show only what matches, as you type"), [["~" + qsTr("type a name")]]],
             [qsTr("Search this folder and below"), [["/"]]],
