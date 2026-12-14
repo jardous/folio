@@ -1021,25 +1021,33 @@ private slots:
         QTest::keyClick(window, Qt::Key_Return);
         QCOMPARE(replies, (QList<std::pair<uint, QStringList>>{{0, {uri("a.txt")}}}));
 
-        // Creating a download destination keeps the proposed filename.
-        replies.clear();
-        window = open(request);
-        QVERIFY(window);
-        QTRY_VERIFY(window->activeFocusItem() && window->activeFocusItem()->property("text").toString() == request.name);
-        auto *newFolder = findVisibleItem(window->contentItem(), [](QQuickItem *item) {
-            return item->inherits("QQuickAbstractButton") && item->property("text").toString() == "New Folder";
-        });
-        QVERIFY(newFolder);
-        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
-                          newFolder->mapToScene(newFolder->boundingRect().center()).toPoint());
-        QTRY_VERIFY(window->property("activePane").value<QQuickItem *>()->property("asking").toBool());
-        for (const char ch : QByteArray("downloads"))
-            QTest::keyClick(window, ch);
-        QTest::keyClick(window, Qt::Key_Return);
-        QTRY_COMPARE(paneOf(window)->path(), home.filePath("downloads"));
-        QVERIFY(QDir(home.filePath("downloads")).exists());
-        QTest::keyClick(window, Qt::Key_Return, Qt::ControlModifier);
-        QCOMPARE(replies, (QList<std::pair<uint, QStringList>>{{0, {uri("downloads/a.txt")}}}));
+        // Both entry points must work while the filename field owns the keyboard.
+        for (const bool useShortcut : {false, true}) {
+            replies.clear();
+            window = open(request);
+            QVERIFY(window);
+            QTRY_VERIFY(window->activeFocusItem() && window->activeFocusItem()->inherits("QQuickTextField")
+                        && window->activeFocusItem()->property("text").toString() == request.name);
+            if (useShortcut) {
+                QTest::keyClick(window, Qt::Key_N, Qt::ControlModifier | Qt::ShiftModifier);
+            } else {
+                auto *newFolder = findVisibleItem(window->contentItem(), [](QQuickItem *item) {
+                    return item->inherits("QQuickAbstractButton") && item->property("text").toString() == "New Folder";
+                });
+                QVERIFY(newFolder);
+                QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                                  newFolder->mapToScene(newFolder->boundingRect().center()).toPoint());
+            }
+            QTRY_VERIFY(window->property("activePane").value<QQuickItem *>()->property("asking").toBool());
+            const QString folder = useShortcut ? "keyboard" : "downloads";
+            for (const char ch : folder.toLatin1())
+                QTest::keyClick(window, ch);
+            QTest::keyClick(window, Qt::Key_Return);
+            QTRY_COMPARE(paneOf(window)->path(), home.filePath(folder));
+            QVERIFY(QDir(home.filePath(folder)).exists());
+            QTest::keyClick(window, Qt::Key_Return, Qt::ControlModifier);
+            QCOMPARE(replies, (QList<std::pair<uint, QStringList>>{{0, {uri(folder + "/" + request.name)}}}));
+        }
 
         // Saving files whose name a folder here has: no file can replace a
         // folder, so it neither answers nor offers to.
