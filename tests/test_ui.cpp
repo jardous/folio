@@ -1778,7 +1778,8 @@ private slots:
             undoName: "",
             canPaste: false, shiftHeld: () => false, canBurn: () => false,
             burnTargets: () => [], canSetExecutable: () => false, executable: () => false,
-            canExtract: () => false, openWith: () => {}, defaultAppName: () => "", open: () => {}
+            canExtract: paths => paths.length > 0 && paths.every(p => p.endsWith(".bz2")),
+            openWith: () => {}, defaultAppName: () => "", open: () => {}
         }))");
         const QJSValue backend = engine.evaluate("({ path: '/home/x', details: {}, folder: { showHidden: false } })");
         const QJSValue plugins = engine.evaluate("({ actionsFor: () => [] })");
@@ -1802,8 +1803,11 @@ private slots:
                 function other(target) {
                     menu.show(target, target.path.replace(/\/[^\/]*$/, ''))
                     let found = null
+                    const labels = []
                     for (let i = 0; i < menu.count; ++i) {
                         const entry = menu.itemAt(i)
+                        if (entry && entry.shown && entry.text)
+                            labels.push(entry.text)
                         if (entry && entry.subMenu && entry.subMenu.title === "Open With") {
                             found = { shown: entry.shown, items: [] }
                             for (let j = 0; j < entry.subMenu.count; ++j) {
@@ -1818,6 +1822,8 @@ private slots:
                         }
                     }
                     menu.close()
+                    if (found)
+                        found.labels = labels
                     return found
                 }
             }
@@ -1840,6 +1846,16 @@ private slots:
         QVERIFY(textFound.value("shown").toBool());
         QCOMPARE(textFound.value("items").toStringList(),
                  QStringList({"Alpha (default)", "Beta", "", "Other Application…"}));
+
+        // Extract replaces Compress after Copy Path, never the first action.
+        const auto plain = textFound.value("labels").toStringList();
+        const auto archive = other("/home/x/log.bz2", false, "application/x-bzip2", false).value("labels").toStringList();
+        QVERIFY(plain.indexOf("Copy Path") >= 0);
+        QCOMPARE(plain.indexOf("Compress"), plain.indexOf("Copy Path") + 1);
+        QVERIFY(archive.indexOf("Copy Path") >= 0);
+        QCOMPARE(archive.indexOf("Extract"), archive.indexOf("Copy Path") + 1);
+        QCOMPARE(archive.count("Extract"), 1);
+        QVERIFY(!archive.contains("Compress"));
 
         // Folder with no claiming apps: separator stays hidden and Other Application… is offered.
         const QVariantMap dirFound = other("/home/x/project", true, "inode/directory", false);
