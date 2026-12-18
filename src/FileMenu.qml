@@ -44,8 +44,8 @@ FolioMenu {
     // synchronous content sniffing on the UI thread).
     property string targetMime: ""
     property var apps: []
-    // Enter extracts archives, but the menu offers that action only in the
-    // compression slot. A file chooser still needs its normal Open action.
+    // Mixed selections need both Extract for the clicked archive and
+    // Compress for the selection. A chooser keeps its normal Open action.
     readonly property bool extractsOnOpen: forItem && forFiles && !forFolder && !chooser && fileOps.canExtract([target.path])
                                            && !fileOps.inTrash(target.path)
     // A file or a folder opens in any app that takes one: a folder too, so
@@ -125,11 +125,13 @@ FolioMenu {
         onTriggered: fileMenu.emptyTrashRequested()
     }
     FolioMenuItem {
-        shown: fileMenu.forItem && fileMenu.targetMime !== "inode/symlink" && !fileMenu.extractsOnOpen
+        shown: fileMenu.forItem && fileMenu.targetMime !== "inode/symlink"
+               && (!fileMenu.extractsOnOpen || !fileMenu.archives)
         // Names the app it opens in: "Open with Plain".
         readonly property string app: fileMenu.forItem && !fileMenu.forFolder ? fileOps.defaultAppName(fileMenu.targetMime) : ""
         //: %1 is the name of the app the file opens in, like "Plain".
-        text: fileMenu.forFolder ? qsTr("Open Folder") : app ? qsTr("Open With %1").arg(app) : qsTr("Open")
+        text: fileMenu.extractsOnOpen ? qsTr("Extract")
+              : fileMenu.forFolder ? qsTr("Open Folder") : app ? qsTr("Open With %1").arg(app) : qsTr("Open")
         keys: "⏎"
         onTriggered: backend.open(fileMenu.target.path)
     }

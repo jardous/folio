@@ -1781,7 +1781,12 @@ private slots:
             canExtract: paths => paths.length > 0 && paths.every(p => p.endsWith(".bz2")),
             openWith: () => {}, defaultAppName: () => "", open: () => {}
         }))");
-        const QJSValue backend = engine.evaluate("({ path: '/home/x', details: {}, folder: { showHidden: false } })");
+        QJSValue backend = engine.evaluate(R"(({
+            path: '/home/x', details: {}, folder: {
+                showHidden: false, selectedCount: 0, indexOfPath: () => 0, isSelected: () => true,
+                selectedPaths: () => ['/home/x/log.bz2', '/home/x/notes.txt']
+            }
+        }))");
         const QJSValue plugins = engine.evaluate("({ actionsFor: () => [] })");
         const QJSValue places = engine.evaluate("({ isPinned: () => false, hiddenFromHome: () => false })");
         engine.rootContext()->setContextProperty("fileOps", QVariant::fromValue(fileOps));
@@ -1856,6 +1861,12 @@ private slots:
         QCOMPARE(archive.indexOf("Extract"), archive.indexOf("Copy Path") + 1);
         QCOMPARE(archive.count("Extract"), 1);
         QVERIFY(!archive.contains("Compress"));
+
+        backend.property("folder").setProperty("selectedCount", 2);
+        const auto mixed = other("/home/x/log.bz2", false, "application/x-bzip2", false).value("labels").toStringList();
+        QCOMPARE(mixed.count("Extract"), 1);
+        QCOMPARE(mixed.count("Compress"), 1);
+        backend.property("folder").setProperty("selectedCount", 0);
 
         // Folder with no claiming apps: separator stays hidden and Other Application… is offered.
         const QVariantMap dirFound = other("/home/x/project", true, "inode/directory", false);
