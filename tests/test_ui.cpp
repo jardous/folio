@@ -1620,12 +1620,12 @@ private slots:
                     queries,
                     allApps: (path, mime) => {
                         queries.push([path, mime])
-                        return [{ id: "editor", name: "Zebra", isDefault: true },
+                        return [{ id: "editor", name: "Zebra", isDefault: true, aliases: ["nvim"] },
                                 { id: "alpha", name: "Alpha" },
                                 { id: "viewer", name: "Viewer" },
                                 { id: "feh.desktop", name: "Image Tool", executable: "feh", searchOnly: true }]
                     },
-                    applicationPath: input => input === "mytool" ? "/opt/bin/mytool" : "",
+                    applicationPath: input => input === "mytool" || input === "nvim" ? "/opt/bin/" + input : "",
                     openWithProgram: (path, program) => opened.push([path, program]),
                     openWith: (path, id) => opened.push([path, id])
                 }
@@ -1727,6 +1727,13 @@ private slots:
         QCOMPARE(names(), QStringList({"/opt/bin/mytool"}));
         QTest::keyClick(window, Qt::Key_Return);
         QCOMPARE(lastOpened(), QStringList({path, "/opt/bin/mytool"}));
+
+        open();
+        type("nvim");
+        QCOMPARE(names(), QStringList({"/opt/bin/nvim", "Zebra"}));
+        QTest::keyClick(window, Qt::Key_Down);
+        QTest::keyClick(window, Qt::Key_Return);
+        QCOMPARE(lastOpened(), QStringList({path, "editor"}));
 
         // Tab moves the keyboard to the buttons, as in every dialog, rather
         // than picking the next app; Shift+Tab brings it back to the field.

@@ -2592,10 +2592,23 @@ QVariantList FileOps::foldHandlerRepeats(QVariantList apps) {
     if (apps.isEmpty() || apps.first().toMap().value("id") != "omarchy-launch-editor.desktop"
         || !apps.first().toMap().value("isDefault").toBool())
         return apps;
-    const QString name = apps.first().toMap().value("name").toString();
-    for (qsizetype i = apps.size() - 1; i > 0; --i)
-        if (apps.at(i).toMap().value("name").toString() == name)
-            apps.removeAt(i);
+    // Keep the desktop handler's launch settings when searching by the
+    // editor command. The same app can be folded again in allApps().
+    QVariantMap handler = apps.first().toMap();
+    QStringList aliases = handler.value("aliases").toStringList();
+    for (qsizetype i = apps.size() - 1; i > 0; --i) {
+        const QVariantMap app = apps.at(i).toMap();
+        if (app.value("name") != handler.value("name"))
+            continue;
+        const QString executable = app.value("executable").toString();
+        if (!executable.isEmpty() && !aliases.contains(executable))
+            aliases.append(executable);
+        apps.removeAt(i);
+    }
+    if (!aliases.isEmpty()) {
+        handler.insert("aliases", aliases);
+        apps.first() = handler;
+    }
     return apps;
 }
 

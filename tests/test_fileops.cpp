@@ -896,6 +896,7 @@ private slots:
                                               "claimed.desktop", "file-one.desktop", "files-many.desktop",
                                               "uris-many.desktop", "uri-one.desktop", "dupe.desktop", "nodisplay.desktop"}));
         QVERIFY(forText.first().toMap().value("isDefault").toBool());
+        QCOMPARE(forText.first().toMap().value("aliases").toStringList(), QStringList{"nvim"});
         QVERIFY(!forText.at(1).toMap().value("isDefault").toBool());
 
         // For an unclaimed type with no default, every visible file handler stays.
